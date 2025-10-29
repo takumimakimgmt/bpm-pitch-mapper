@@ -1,65 +1,197 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import ResultTable from "../components/ResultTable";
 
 export default function Home() {
+  const [baseBpm, setBaseBpm] = useState("85");
+  const [baseKey, setBaseKey] = useState("Am");
+  const [minBpm, setMinBpm] = useState("120");
+  const [maxBpm, setMaxBpm] = useState("150");
+  const [step, setStep] = useState("1.0");
+  const [precision, setPrecision] = useState("4");
+
+  const [loading, setLoading] = useState(false);
+  const [rows, setRows] = useState<any[]>([]);
+
+  async function handleGenerate() {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/map", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          base_bpm: parseFloat(baseBpm),
+          base_key: baseKey,
+          search_min_bpm: parseFloat(minBpm),
+          search_max_bpm: parseFloat(maxBpm),
+          semitone_step: parseFloat(step),
+          bpm_precision: parseInt(precision, 10)
+        })
+      });
+
+      const data = await res.json();
+      setRows(data.results || []);
+    } catch (err) {
+      console.error(err);
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main style={mainStyle}>
+      <section style={cardStyle}>
+        <h1 style={h1Style}>BPM ⇄ Pitch Mapper</h1>
+        <p style={subtitleStyle}>
+          元BPMから等分平均律（半音/分割）に沿ったBPMリストを素早く生成します。
+        </p>
+
+        <div style={fieldGroup}>
+          <label style={labelStyle}>元BPM</label>
+          <input
+            style={inputStyle}
+            value={baseBpm}
+            onChange={e => setBaseBpm(e.target.value)}
+          />
+
+          <label style={labelStyle}>元キー（表示用）</label>
+          <input
+            style={inputStyle}
+            value={baseKey}
+            onChange={e => setBaseKey(e.target.value)}
+            placeholder="Am / G#m / etc"
+          />
+
+          <label style={labelStyle}>検索開始 BPM</label>
+          <input
+            style={inputStyle}
+            value={minBpm}
+            onChange={e => setMinBpm(e.target.value)}
+          />
+
+          <label style={labelStyle}>検索終了 BPM</label>
+          <input
+            style={inputStyle}
+            value={maxBpm}
+            onChange={e => setMaxBpm(e.target.value)}
+          />
+
+          <label style={labelStyle}>ステップ（半音単位）</label>
+          <input
+            style={inputStyle}
+            value={step}
+            onChange={e => setStep(e.target.value)}
+          />
+
+          <label style={labelStyle}>小数点精度（BPM）</label>
+          <input
+            style={inputStyle}
+            value={precision}
+            onChange={e => setPrecision(e.target.value)}
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+        <button
+          onClick={handleGenerate}
+          disabled={loading}
+          style={{
+            ...buttonStyle,
+            backgroundColor: loading ? "#475569" : "#10b981"
+          }}
+        >
+          {loading ? "生成中..." : "生成"}
+        </button>
+      </section>
+
+      <section style={cardStyle}>
+        <h2 style={h2Style}>結果</h2>
+        <ResultTable rows={rows} />
+      </section>
+
+      <footer style={{ color: "#94a3b8", fontSize: ".75rem", lineHeight: 1.4, textAlign: "center", maxWidth: "480px" }}>
+        Built for quick modulation — change base BPM, set a target range,
+        choose semitone resolution.
+      </footer>
+    </main>
   );
 }
+
+const mainStyle: React.CSSProperties = {
+  minHeight: "100vh",
+  backgroundColor: "#0f172a",
+  color: "#f8fafc",
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  padding: "2rem",
+  fontFamily:
+    'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif',
+  gap: "2rem"
+};
+
+const cardStyle: React.CSSProperties = {
+  backgroundColor: "#1e293b",
+  borderRadius: "12px",
+  border: "1px solid #475569",
+  width: "100%",
+  maxWidth: "480px",
+  boxShadow: "0 20px 60px rgba(0,0,0,0.6)",
+  padding: "1.5rem"
+};
+
+const h1Style: React.CSSProperties = {
+  fontSize: "1.4rem",
+  fontWeight: 600,
+  margin: 0,
+  color: "#f8fafc"
+};
+
+const h2Style: React.CSSProperties = {
+  fontSize: "1.1rem",
+  fontWeight: 600,
+  margin: "0 0 .75rem",
+  color: "#f8fafc"
+};
+
+const subtitleStyle: React.CSSProperties = {
+  fontSize: ".9rem",
+  color: "#94a3b8",
+  lineHeight: 1.4,
+  margin: ".5rem 0 1.5rem"
+};
+
+const fieldGroup: React.CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "1fr",
+  gap: ".75rem",
+  marginBottom: "1rem"
+};
+
+const labelStyle: React.CSSProperties = {
+  fontSize: ".8rem",
+  fontWeight: 500,
+  color: "#f8fafc"
+};
+
+const inputStyle: React.CSSProperties = {
+  width: "100%",
+  backgroundColor: "#0f172a",
+  color: "#f8fafc",
+  borderRadius: "8px",
+  border: "1px solid #475569",
+  padding: ".6rem .75rem",
+  fontSize: ".9rem"
+};
+
+const buttonStyle: React.CSSProperties = {
+  width: "100%",
+  borderRadius: "8px",
+  padding: ".75rem 1rem",
+  fontWeight: 600,
+  fontSize: ".95rem",
+  color: "#0f172a",
+  border: "none",
+  cursor: "pointer"
+};
