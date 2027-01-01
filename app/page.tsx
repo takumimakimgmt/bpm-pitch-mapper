@@ -65,7 +65,7 @@ export default function Home() {
           <p className="method-note">ピッチを固定しない再生速度の変更（Varispeed）を想定。音色変化は移調幅による目安です。</p>
         </section>
       </div>
-      <footer className="footer">BPM ⇄ Pitch Mapper · crafted by 呼吸震源 / REM起動核</footer>
+      <footer className="footer">BPM ⇄ Pitch Mapper · by Takumi Maki</footer>
     </main>
   );
 }
